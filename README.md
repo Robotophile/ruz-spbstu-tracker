@@ -71,6 +71,21 @@
   </thead>
   <tbody>
     <tr>
+      <td><code>POST</code></td>
+      <td><code>/api/v1/auth/token</code></td>
+      <td>Создание пользователя</td>
+    </tr>
+    <tr>
+      <td><code>GET</code></td>
+      <td><code>/api/v1/groups</code></td>
+      <td>Получение списка групп</td>
+    </tr>
+    <tr>
+      <td><code>GET</code></td>
+      <td><code>/api/v1/teachers</code></td>
+      <td>Получение списка преподавателей</td>
+    </tr>
+    <tr>
       <td><code>GET</code></td>
       <td><code>/api/v1/groups/{id}/schedule</code></td>
       <td>Получение расписания группы</td>
