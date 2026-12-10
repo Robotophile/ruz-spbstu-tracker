@@ -1,7 +1,5 @@
 #pragma once
 
-// Заглушки для тестов клиента: «сервер» без сети и хранилище токена в памяти.
-
 #include "network/api_client.hpp"
 #include "storage/token_storage.hpp"
 
@@ -14,7 +12,6 @@
 
 namespace client_test {
 
-  // Ждёт, пока условие не выполнится (до timeout). Нужен для проверки фоновых потоков.
   template <typename Predicate>
   bool wait_until(Predicate predicate, std::chrono::milliseconds timeout = std::chrono::seconds(3)) {
     const auto deadline = std::chrono::steady_clock::now() + timeout;
@@ -25,7 +22,6 @@ namespace client_test {
     return predicate();
   }
 
-  // IApiClient, который возвращает заранее заданный результат и запоминает вызовы.
   class FakeApiClient : public client::IApiClient {
   public:
     client::ApiResult<common::AuthResponse> request_token(std::string_view username) override {
@@ -66,7 +62,6 @@ namespace client_test {
     std::vector<std::string> usernames_;
   };
 
-  // ITokenStorage в памяти. fail_save имитирует ошибку записи на диск.
   class MemoryTokenStorage : public client::ITokenStorage {
   public:
     std::optional<std::string> load_token() override {
