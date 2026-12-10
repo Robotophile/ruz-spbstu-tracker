@@ -1,8 +1,8 @@
 #pragma once
 
-#include "config/client_config.hpp"
-#include "storage/token_storage.hpp"
-#include "network/async_api_client.hpp"
+#include <client/config/client_config.hpp>
+#include <client/storage/token_storage.hpp>
+#include <client/network/async_api_client.hpp>
 
 #include <memory>
 #include <string>

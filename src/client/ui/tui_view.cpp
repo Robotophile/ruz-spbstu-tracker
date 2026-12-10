@@ -1,4 +1,4 @@
-#include "tui_view.hpp"
+#include <client/ui/tui_view.hpp>
 
 #include <ftxui/dom/elements.hpp>
 #include <ftxui/component/component.hpp>

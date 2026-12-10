@@ -1,4 +1,4 @@
-#include "client_config.hpp"
+#include <client/config/client_config.hpp>
 
 #include <stdexcept>
 #include <string_view>

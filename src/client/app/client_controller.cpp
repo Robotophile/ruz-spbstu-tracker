@@ -1,5 +1,5 @@
-#include "client_controller.hpp"
-#include "storage/file_token_storage.hpp"
+#include <client/app/client_controller.hpp>
+#include <client/storage/file_token_storage.hpp>
 
 namespace client {
 

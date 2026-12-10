@@ -1,6 +1,6 @@
 #pragma once
 
-#include "api_result.hpp"
+#include <client/network/api_result.hpp>
 #include <common/auth_dto.hpp>
 #include <string_view>
 

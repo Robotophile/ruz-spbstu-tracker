@@ -1,9 +1,9 @@
-#include "config/client_config.hpp"
-#include "storage/file_token_storage.hpp"
-#include "network/http_api_client.hpp"
-#include "network/async_api_client.hpp"
-#include "app/client_controller.hpp"
-#include "ui/tui_view.hpp"
+#include <client/config/client_config.hpp>
+#include <client/storage/file_token_storage.hpp>
+#include <client/network/http_api_client.hpp>
+#include <client/network/async_api_client.hpp>
+#include <client/app/client_controller.hpp>
+#include <client/ui/tui_view.hpp>
 
 #include <iostream>
 #include <memory>

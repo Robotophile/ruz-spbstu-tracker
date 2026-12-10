@@ -1,6 +1,6 @@
 #pragma once
 
-#include "app/client_controller.hpp"
+#include <client/app/client_controller.hpp>
 
 #include <ftxui/component/screen_interactive.hpp>
 #include <memory>
