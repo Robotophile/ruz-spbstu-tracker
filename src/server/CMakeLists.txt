@@ -7,6 +7,7 @@ target_link_libraries(server_lib PUBLIC
     common_lib
     httplib::httplib
     nlohmann_json::nlohmann_json
+    pqxx
 )
 
 target_compile_features(server_lib PUBLIC
