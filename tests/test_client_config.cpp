@@ -9,7 +9,6 @@
 
 namespace {
 
-  // Разбирает аргументы так, как будто программа запущена как `client <args...>`.
   client::ClientConfig parse(std::initializer_list<const char*> args) {
     std::vector<const char*> argv{ "client" };
     argv.insert(argv.end(), args.begin(), args.end());
@@ -52,7 +51,6 @@ TEST(ClientConfig, HelpFlagSetsShowHelp) {
 }
 
 TEST(ClientConfig, HelpFlagStopsParsingEarly) {
-  // После --help остальные аргументы не разбираются, поэтому ошибки в них не важны.
   EXPECT_TRUE(parse({ "--help", "--unknown" }).show_help);
 }
 

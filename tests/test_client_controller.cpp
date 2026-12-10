@@ -26,8 +26,6 @@ namespace {
     return config;
   }
 
-  // Всё, что нужно контроллеру. Порядок полей важен: контроллер удаляется первым,
-  // а фоновый поток AsyncApiClient останавливается последним.
   struct Fixture {
     std::shared_ptr<FakeApiClient> fake = std::make_shared<FakeApiClient>();
     std::shared_ptr<MemoryTokenStorage> storage = std::make_shared<MemoryTokenStorage>();
@@ -150,6 +148,5 @@ TEST(ClientController, NotifiesAboutEveryStateChange) {
 
   f.controller.start();
 
-  // CheckingLocal, затем TokenLoaded
   EXPECT_EQ(notifications.load(), 2);
 }

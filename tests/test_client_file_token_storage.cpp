@@ -24,7 +24,6 @@ namespace {
     file << content;
   }
 
-  // Каждый тест работает в собственной временной папке, которая удаляется после теста.
   class FileTokenStorageTest : public testing::Test {
   protected:
     void SetUp() override {
@@ -32,7 +31,7 @@ namespace {
       const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
       dir_ = fs::temp_directory_path() /
              ("ruz-token-test-" + std::to_string(stamp) + "-" + std::to_string(counter++));
-      path_ = dir_ / "nested" / "token";  // папки nested ещё нет
+      path_ = dir_ / "nested" / "token";
     }
 
     void TearDown() override {

@@ -13,7 +13,6 @@
 
 namespace {
 
-  // Локальный HTTP-сервер, который изображает сервер проекта: POST /api/v1/auth/token.
   class FakeAuthServer {
   public:
     FakeAuthServer() {
@@ -70,7 +69,6 @@ namespace {
     std::string last_content_type_;
   };
 
-  // Порт, на котором точно никто не слушает.
   uint16_t unused_port() {
     httplib::Server server;
     return static_cast<uint16_t>(server.bind_to_any_port("127.0.0.1"));

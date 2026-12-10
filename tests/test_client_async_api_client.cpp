@@ -15,7 +15,6 @@ using client_test::wait_until;
 
 namespace {
 
-  // Собирает результаты, которые приходят из фонового потока.
   class Collector {
   public:
     client::AsyncApiClient::TokenCallback callback() {
@@ -99,7 +98,7 @@ TEST(AsyncApiClient, DoesNotBlockTheCaller) {
   async.request_token_async("kate", collector.callback());
   const auto elapsed = std::chrono::steady_clock::now() - start;
 
-  EXPECT_LT(elapsed, std::chrono::milliseconds(150));  // сам запрос идёт 300 мс
+  EXPECT_LT(elapsed, std::chrono::milliseconds(150));
   EXPECT_TRUE(wait_until([&] { return collector.size() == 1; }));
 }
 
@@ -112,6 +111,6 @@ TEST(AsyncApiClient, AcceptsEmptyCallback) {
 
 TEST(AsyncApiClient, DestructorStopsIdleWorker) {
   auto fake = std::make_shared<FakeApiClient>();
-  { client::AsyncApiClient async(fake); }  // не должно зависнуть
+  { client::AsyncApiClient async(fake); }
   SUCCEED();
 }
