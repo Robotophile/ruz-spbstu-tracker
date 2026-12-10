@@ -1,4 +1,4 @@
-#include "network/http_api_client.hpp"
+#include <client/network/http_api_client.hpp>
 
 #include <gtest/gtest.h>
 
@@ -6,6 +6,7 @@
 #include <nlohmann/json.hpp>
 
 #include <chrono>
+#include <cstdint>
 #include <mutex>
 #include <stdexcept>
 #include <string>
@@ -13,6 +14,7 @@
 
 namespace {
 
+  // Local HTTP server that imitates the project server: POST /api/v1/auth/token.
   class FakeAuthServer {
   public:
     FakeAuthServer() {
@@ -25,7 +27,7 @@ namespace {
                      response.set_content(body_, content_type_);
                    });
       port_ = server_.bind_to_any_port("127.0.0.1");
-      if (port_ < 0) throw std::runtime_error("не удалось занять порт для тестового сервера");
+      if (port_ < 0) throw std::runtime_error("failed to bind a port for the test server");
       thread_ = std::thread([this] { server_.listen_after_bind(); });
       while (!server_.is_running()) std::this_thread::sleep_for(std::chrono::milliseconds(1));
     }
@@ -69,15 +71,20 @@ namespace {
     std::string last_content_type_;
   };
 
+  // A port nobody listens on.
   uint16_t unused_port() {
     httplib::Server server;
     return static_cast<uint16_t>(server.bind_to_any_port("127.0.0.1"));
   }
 
+  class HttpApiClientTest : public testing::Test {
+  protected:
+    FakeAuthServer server;
+  };
+
 }
 
-TEST(HttpApiClient, ReturnsTokenOnOk) {
-  FakeAuthServer server;
+TEST_F(HttpApiClientTest, ReturnsTokenOnOk) {
   server.respond_with(200, R"({"token": "abc"})");
 
   auto result = server.make_client().request_token("kate");
@@ -87,8 +94,7 @@ TEST(HttpApiClient, ReturnsTokenOnOk) {
   EXPECT_EQ(result.status_code, 200);
 }
 
-TEST(HttpApiClient, AcceptsCreatedResponse) {
-  FakeAuthServer server;
+TEST_F(HttpApiClientTest, AcceptsCreatedResponse) {
   server.respond_with(201, R"({"token": "fresh"})");
 
   auto result = server.make_client().request_token("kate");
@@ -98,8 +104,7 @@ TEST(HttpApiClient, AcceptsCreatedResponse) {
   EXPECT_EQ(result.status_code, 201);
 }
 
-TEST(HttpApiClient, SendsUsernameAsJson) {
-  FakeAuthServer server;
+TEST_F(HttpApiClientTest, SendsUsernameAsJson) {
   server.make_client().request_token("kate");
 
   const auto sent = nlohmann::json::parse(server.last_body());
@@ -107,8 +112,7 @@ TEST(HttpApiClient, SendsUsernameAsJson) {
   EXPECT_EQ(server.last_content_type().rfind("application/json", 0), 0u);
 }
 
-TEST(HttpApiClient, FailsOnEmptyToken) {
-  FakeAuthServer server;
+TEST_F(HttpApiClientTest, FailsOnEmptyToken) {
   server.respond_with(200, R"({"token": ""})");
 
   auto result = server.make_client().request_token("kate");
@@ -118,8 +122,7 @@ TEST(HttpApiClient, FailsOnEmptyToken) {
   EXPECT_EQ(result.status_code, 200);
 }
 
-TEST(HttpApiClient, FailsOnMalformedJson) {
-  FakeAuthServer server;
+TEST_F(HttpApiClientTest, FailsOnMalformedJson) {
   server.respond_with(200, "not json", "text/plain");
 
   auto result = server.make_client().request_token("kate");
@@ -128,8 +131,7 @@ TEST(HttpApiClient, FailsOnMalformedJson) {
   EXPECT_NE(result.error.find("Failed to parse response JSON"), std::string::npos);
 }
 
-TEST(HttpApiClient, FailsWhenTokenFieldIsMissing) {
-  FakeAuthServer server;
+TEST_F(HttpApiClientTest, FailsWhenTokenFieldIsMissing) {
   server.respond_with(200, R"({"something": 1})");
 
   auto result = server.make_client().request_token("kate");
@@ -138,8 +140,7 @@ TEST(HttpApiClient, FailsWhenTokenFieldIsMissing) {
   EXPECT_NE(result.error.find("Failed to parse response JSON"), std::string::npos);
 }
 
-TEST(HttpApiClient, ReportsErrorMessageFromServer) {
-  FakeAuthServer server;
+TEST_F(HttpApiClientTest, ReportsErrorMessageFromServer) {
   server.respond_with(400, R"({"error": "Invalid username"})");
 
   auto result = server.make_client().request_token("");
@@ -149,8 +150,7 @@ TEST(HttpApiClient, ReportsErrorMessageFromServer) {
   EXPECT_EQ(result.status_code, 400);
 }
 
-TEST(HttpApiClient, ReportsPlainTextServerError) {
-  FakeAuthServer server;
+TEST_F(HttpApiClientTest, ReportsPlainTextServerError) {
   server.respond_with(500, "boom", "text/plain");
 
   auto result = server.make_client().request_token("kate");
@@ -160,8 +160,7 @@ TEST(HttpApiClient, ReportsPlainTextServerError) {
   EXPECT_EQ(result.status_code, 500);
 }
 
-TEST(HttpApiClient, UsesGenericMessageWhenErrorJsonHasNoErrorField) {
-  FakeAuthServer server;
+TEST_F(HttpApiClientTest, UsesGenericMessageWhenErrorJsonHasNoErrorField) {
   server.respond_with(404, R"({"message": "nope"})");
 
   auto result = server.make_client().request_token("kate");
@@ -171,7 +170,7 @@ TEST(HttpApiClient, UsesGenericMessageWhenErrorJsonHasNoErrorField) {
   EXPECT_EQ(result.status_code, 404);
 }
 
-TEST(HttpApiClient, ReportsConnectionFailure) {
+TEST(HttpApiClientConnection, ReportsConnectionFailure) {
   client::HttpApiClient client("127.0.0.1", unused_port(), std::chrono::seconds(1));
 
   auto result = client.request_token("kate");

@@ -1,4 +1,4 @@
-#include "storage/file_token_storage.hpp"
+#include <client/storage/file_token_storage.hpp>
 
 #include <gtest/gtest.h>
 
@@ -24,6 +24,7 @@ namespace {
     file << content;
   }
 
+  // Every test works in its own temporary directory, which is removed after the test.
   class FileTokenStorageTest : public testing::Test {
   protected:
     void SetUp() override {
@@ -31,7 +32,7 @@ namespace {
       const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
       dir_ = fs::temp_directory_path() /
              ("ruz-token-test-" + std::to_string(stamp) + "-" + std::to_string(counter++));
-      path_ = dir_ / "nested" / "token";
+      path_ = dir_ / "nested" / "token";  // the "nested" directory does not exist yet
     }
 
     void TearDown() override {

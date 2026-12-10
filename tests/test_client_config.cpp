@@ -1,4 +1,4 @@
-#include "config/client_config.hpp"
+#include <client/config/client_config.hpp>
 
 #include <gtest/gtest.h>
 
@@ -9,6 +9,7 @@
 
 namespace {
 
+  // Parses the arguments as if the program was started as `client <args...>`.
   client::ClientConfig parse(std::initializer_list<const char*> args) {
     std::vector<const char*> argv{ "client" };
     argv.insert(argv.end(), args.begin(), args.end());
@@ -51,6 +52,7 @@ TEST(ClientConfig, HelpFlagSetsShowHelp) {
 }
 
 TEST(ClientConfig, HelpFlagStopsParsingEarly) {
+  // Arguments after --help are not parsed, so errors in them do not matter.
   EXPECT_TRUE(parse({ "--help", "--unknown" }).show_help);
 }
 

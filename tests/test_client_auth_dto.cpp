@@ -4,6 +4,8 @@
 
 #include <nlohmann/json.hpp>
 
+#include <string>
+
 using nlohmann::json;
 
 TEST(AuthDto, SerializesRequest) {
@@ -28,10 +30,11 @@ TEST(AuthDto, SerializesAndDeserializesError) {
   EXPECT_EQ(json::parse(R"({"error": "x"})").get<common::ErrorResponse>().error, "x");
 }
 
-TEST(AuthDto, RoundTripKeepsUnicode) {
-  common::AuthRequest request{ "Ксения" };
+TEST(AuthDto, RoundTripKeepsNonAsciiText) {
+  const std::string name = "J\u00fcrgen \u4e2d";  // non-ASCII text, written with escapes
+  common::AuthRequest request{ name };
   auto restored = json::parse(json(request).dump()).get<common::AuthRequest>();
-  EXPECT_EQ(restored.username, "Ксения");
+  EXPECT_EQ(restored.username, name);
 }
 
 TEST(AuthDto, MissingFieldThrows) {
