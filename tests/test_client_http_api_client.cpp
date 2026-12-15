@@ -8,9 +8,11 @@
 #include <chrono>
 #include <cstdint>
 #include <mutex>
+#include <regex>
 #include <stdexcept>
 #include <string>
 #include <thread>
+#include <utility>
 
 namespace {
 
@@ -79,6 +81,97 @@ namespace {
     httplib::Server server;
     return static_cast<uint16_t>(server.bind_to_any_port("127.0.0.1"));
   }
+
+  class FakeApiServer {
+  public:
+    FakeApiServer() {
+      auto handler = [this](const httplib::Request& request,
+                         httplib::Response& response) {
+        std::lock_guard<std::mutex> lock(mutex_);
+        last_method_ = request.method;
+        last_path_ = request.path;
+        last_body_ = request.body;
+        last_auth_ = request.get_header_value("Authorization");
+        last_content_type_ = request.get_header_value("Content-Type");
+        response.status = status_;
+        response.set_content(body_, content_type_);
+      };
+
+      server_.Get("/api/v1/favorites", handler);
+      server_.Post("/api/v1/favorites", handler);
+      server_.Delete(std::regex(R"(/api/v1/favorites/[0-9]+)"), handler);
+      server_.Get(std::regex(R"(/api/v1/groups/[0-9]+/schedule)"), handler);
+      server_.Get(std::regex(R"(/api/v1/teachers/[0-9]+/schedule)"), handler);
+      server_.Get("/api/v1/groups", handler);
+      server_.Get("/api/v1/teachers", handler);
+
+      port_ = server_.bind_to_any_port("127.0.0.1");
+      if (port_ < 0) {
+        throw std::runtime_error("failed to bind a port for the test server");
+      }
+      thread_ = std::thread([this] { server_.listen_after_bind(); });
+      while (!server_.is_running()) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+      }
+    }
+
+    ~FakeApiServer() {
+      server_.stop();
+      thread_.join();
+    }
+
+    void respond_with(int status, std::string body,
+        std::string content_type = "application/json") {
+      std::lock_guard<std::mutex> lock(mutex_);
+      status_ = status;
+      body_ = std::move(body);
+      content_type_ = std::move(content_type);
+    }
+
+    std::string last_method() const {
+      std::lock_guard<std::mutex> lock(mutex_);
+      return last_method_;
+    }
+
+    std::string last_path() const {
+      std::lock_guard<std::mutex> lock(mutex_);
+      return last_path_;
+    }
+
+    std::string last_body() const {
+      std::lock_guard<std::mutex> lock(mutex_);
+      return last_body_;
+    }
+
+    std::string last_auth() const {
+      std::lock_guard<std::mutex> lock(mutex_);
+      return last_auth_;
+    }
+
+    std::string last_content_type() const {
+      std::lock_guard<std::mutex> lock(mutex_);
+      return last_content_type_;
+    }
+
+    client::HttpApiClient make_client() const {
+      return client::HttpApiClient("127.0.0.1", static_cast<uint16_t>(port_),
+          std::chrono::seconds(3));
+    }
+
+  private:
+    httplib::Server server_;
+    std::thread thread_;
+    int port_ = 0;
+    mutable std::mutex mutex_;
+    int status_ = 200;
+    std::string body_ = "{}";
+    std::string content_type_ = "application/json";
+    std::string last_method_;
+    std::string last_path_;
+    std::string last_body_;
+    std::string last_auth_;
+    std::string last_content_type_;
+  };
 
   class HttpApiClientTest : public testing::Test {
   protected:
@@ -181,4 +274,125 @@ TEST(HttpApiClientConnection, ReportsConnectionFailure) {
   EXPECT_FALSE(result.is_ok());
   EXPECT_EQ(result.error.rfind("Connection failed", 0), 0u);
   EXPECT_EQ(result.status_code, 0);
+}
+
+TEST(HttpApiClientEndpoints, GetsFavoritesWithAuthorization) {
+  FakeApiServer server;
+  server.respond_with(200,
+      R"({"favorites":[{"id":1,"type":"group","object":{"id":7,"name":"Group"}}]})");
+  auto api = server.make_client();
+  api.set_auth_token("secret");
+
+  const auto result = api.get_favorites();
+
+  ASSERT_TRUE(result.is_ok()) << result.error;
+  ASSERT_EQ(result.data.favorites.size(), 1u);
+  EXPECT_EQ(result.data.favorites[0].object.name, "Group");
+  EXPECT_EQ(server.last_method(), "GET");
+  EXPECT_EQ(server.last_path(), "/api/v1/favorites");
+  EXPECT_EQ(server.last_auth(), "Bearer secret");
+}
+
+TEST(HttpApiClientEndpoints, AddsFavoriteAsJson) {
+  FakeApiServer server;
+  server.respond_with(201,
+      R"({"id":3,"type":"teacher","object":{"id":9,"name":"Teacher"}})");
+  auto api = server.make_client();
+  api.set_auth_token("secret");
+
+  const auto result = api.add_favorite("teacher", 9);
+
+  ASSERT_TRUE(result.is_ok()) << result.error;
+  EXPECT_EQ(result.data.object.id, 9);
+  EXPECT_EQ(server.last_method(), "POST");
+  EXPECT_EQ(server.last_path(), "/api/v1/favorites");
+  const auto body = nlohmann::json::parse(server.last_body());
+  EXPECT_EQ(body.at("type"), "teacher");
+  EXPECT_EQ(body.at("object_id"), 9);
+  EXPECT_EQ(server.last_auth(), "Bearer secret");
+  EXPECT_EQ(server.last_content_type().rfind("application/json", 0), 0u);
+}
+
+TEST(HttpApiClientEndpoints, DeletesFavorite) {
+  FakeApiServer server;
+  server.respond_with(204, "");
+  auto api = server.make_client();
+  api.set_auth_token("secret");
+
+  const auto result = api.delete_favorite(17);
+
+  ASSERT_TRUE(result.is_ok()) << result.error;
+  EXPECT_TRUE(result.data);
+  EXPECT_EQ(result.status_code, 204);
+  EXPECT_EQ(server.last_method(), "DELETE");
+  EXPECT_EQ(server.last_path(), "/api/v1/favorites/17");
+  EXPECT_EQ(server.last_auth(), "Bearer secret");
+}
+
+TEST(HttpApiClientEndpoints, ReportsFavoriteDeleteFailure) {
+  FakeApiServer server;
+  server.respond_with(404, "not found", "text/plain");
+
+  const auto result = server.make_client().delete_favorite(17);
+
+  EXPECT_FALSE(result.is_ok());
+  EXPECT_EQ(result.status_code, 404);
+  EXPECT_NE(result.error.find("Failed to delete favorite"), std::string::npos);
+}
+
+TEST(HttpApiClientEndpoints, GetsGroupScheduleForRequestedDate) {
+  FakeApiServer server;
+  server.respond_with(200,
+      R"({"week":{"date_start":"2026-12-14","date_end":"2026-12-20","is_odd":true},"days":[],"group":{"id":12,"name":"Group"}})");
+  auto api = server.make_client();
+  api.set_auth_token("secret");
+
+  const auto result = api.get_group_schedule(12, "2026-12-14");
+
+  ASSERT_TRUE(result.is_ok()) << result.error;
+  ASSERT_TRUE(result.data.group.has_value());
+  EXPECT_EQ(result.data.group->id, 12);
+  EXPECT_EQ(server.last_path(), "/api/v1/groups/12/schedule");
+  EXPECT_EQ(server.last_auth(), "Bearer secret");
+}
+
+TEST(HttpApiClientEndpoints, GetsTeacherSchedule) {
+  FakeApiServer server;
+  server.respond_with(200,
+      R"({"week":{"date_start":"2026-12-14","date_end":"2026-12-20","is_odd":true},"days":[],"teacher":{"id":21,"full_name":"Teacher Name"}})");
+
+  const auto result = server.make_client().get_teacher_schedule(21);
+
+  ASSERT_TRUE(result.is_ok()) << result.error;
+  ASSERT_TRUE(result.data.teacher.has_value());
+  EXPECT_EQ(result.data.teacher->name, "Teacher Name");
+  EXPECT_EQ(server.last_path(), "/api/v1/teachers/21/schedule");
+}
+
+TEST(HttpApiClientEndpoints, GetsGroupsCatalog) {
+  FakeApiServer server;
+  server.respond_with(200,
+      R"([{"faculty":{"id":1,"name":"Faculty","abbr":"F"},"groups":[{"id":2,"name":"Group"}]}])");
+
+  const auto result = server.make_client().get_groups();
+
+  ASSERT_TRUE(result.is_ok()) << result.error;
+  ASSERT_EQ(result.data.size(), 1u);
+  EXPECT_EQ(result.data[0].faculty.name, "Faculty");
+  ASSERT_EQ(result.data[0].groups.size(), 1u);
+  EXPECT_EQ(result.data[0].groups[0].name, "Group");
+  EXPECT_EQ(server.last_path(), "/api/v1/groups");
+}
+
+TEST(HttpApiClientEndpoints, GetsTeachersCatalog) {
+  FakeApiServer server;
+  server.respond_with(200,
+      R"({"teachers":[{"id":4,"full_name":"Teacher","chair":"Chair","grade":"Professor"}]})");
+
+  const auto result = server.make_client().get_teachers();
+
+  ASSERT_TRUE(result.is_ok()) << result.error;
+  ASSERT_EQ(result.data.teachers.size(), 1u);
+  EXPECT_EQ(result.data.teachers[0].full_name, "Teacher");
+  EXPECT_EQ(server.last_path(), "/api/v1/teachers");
 }

@@ -19,6 +19,9 @@ set(COMMON_TEST_SOURCES
 if(RUZ_TRACKER_BUILD_CLIENT)
     set(CLIENT_TEST_SOURCES
       ${CMAKE_CURRENT_SOURCE_DIR}/test_client_auth_dto.cpp
+      ${CMAKE_CURRENT_SOURCE_DIR}/test_client_directory_dto.cpp
+      ${CMAKE_CURRENT_SOURCE_DIR}/test_client_favorites_dto.cpp
+      ${CMAKE_CURRENT_SOURCE_DIR}/test_client_schedule_dto.cpp
       ${CMAKE_CURRENT_SOURCE_DIR}/test_client_config.cpp
       ${CMAKE_CURRENT_SOURCE_DIR}/test_client_file_token_storage.cpp
       ${CMAKE_CURRENT_SOURCE_DIR}/test_client_http_api_client.cpp

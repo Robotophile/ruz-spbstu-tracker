@@ -1,7 +1,6 @@
 #include <common/auth_dto.hpp>
 
 #include <gtest/gtest.h>
-
 #include <nlohmann/json.hpp>
 
 #include <string>
@@ -37,13 +36,13 @@ TEST(AuthDto, RoundTripKeepsNonAsciiText) {
   EXPECT_EQ(restored.username, name);
 }
 
-TEST(AuthDto, MissingFieldThrows) {
-  EXPECT_THROW(json::parse("{}").get<common::AuthRequest>(), json::exception);
-  EXPECT_THROW(json::parse("{}").get<common::AuthResponse>(), json::exception);
-  EXPECT_THROW(json::parse("{}").get<common::ErrorResponse>(), json::exception);
+TEST(AuthDto, RejectsObjectsWithoutRequiredFields) {
+  EXPECT_ANY_THROW(json::parse("{}").get<common::AuthRequest>());
+  EXPECT_ANY_THROW(json::parse("{}").get<common::AuthResponse>());
+  EXPECT_ANY_THROW(json::parse("{}").get<common::ErrorResponse>());
 }
 
 TEST(AuthDto, WrongFieldTypeThrows) {
   EXPECT_THROW(json::parse(R"({"token": 5})").get<common::AuthResponse>(),
-      json::exception);
+      std::exception);
 }

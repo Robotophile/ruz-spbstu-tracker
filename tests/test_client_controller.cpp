@@ -1,7 +1,8 @@
 #include <client/app/client_controller.hpp>
 #include <client/storage/file_token_storage.hpp>
 
-#include "client_test_doubles.hpp"
+#include "fake_server.hpp
+#include "fake_token_storage.hpp"
 
 #include <gtest/gtest.h>
 
@@ -11,9 +12,6 @@
 #include <string>
 
 using client::AuthStatus;
-using client_test::make_async_client;
-using client_test::make_fake_api;
-using client_test::make_memory_storage;
 using client_test::token_error;
 using client_test::token_ok;
 using client_test::wait_until;
@@ -36,9 +34,12 @@ namespace {
       return wait_until([&] { return controller.get_state().status == status; });
     }
 
-    std::shared_ptr<client_test::FakeApiClient> fake = make_fake_api();
-    std::shared_ptr<client_test::MemoryTokenStorage> storage = make_memory_storage();
-    std::shared_ptr<client::AsyncApiClient> async = make_async_client(fake);
+    std::shared_ptr<client_test::FakeApiClient> fake =
+        std::make_shared<client_test::FakeApiClient>();
+    std::shared_ptr<client_test::MemoryTokenStorage> storage =
+        std::make_shared<client_test::MemoryTokenStorage>();
+    std::shared_ptr<client::AsyncApiClient> async =
+        std::make_shared<client::AsyncApiClient>(fake);
     client::ClientController controller{ make_config(), storage, async };
   };
 
@@ -147,3 +148,68 @@ TEST_F(ClientControllerTest, NotifiesAboutEveryStateChange) {
   EXPECT_EQ(notifications.load(), 2);
 }
 #endif
+
+TEST_F(ClientControllerTest, LoadsFavoritesAndSelectsFirstFavorite) {
+  common::FavoritesResponse favorites{ { { 1, "group", { 12, "5140904/40105" } } } };
+  fake->set_favorites_result(client::ApiResult<common::FavoritesResponse>::ok(favorites));
+
+  controller.load_favorites();
+
+  ASSERT_TRUE(wait_until([&] {
+    const auto state = controller.get_state();
+    return state.favorites.size() == 1 && state.active_target_id == 12;
+  }));
+
+  const auto state = controller.get_state();
+  EXPECT_EQ(state.favorites[0].object.name, "5140904/40105");
+  EXPECT_EQ(state.active_target_type, "group");
+}
+
+TEST_F(ClientControllerTest, LoadsGroupAndTeacherCatalogs) {
+  std::vector<common::FacultyGroupEntry> groups{ { { 1, "Faculty", "F" },
+      { { 12, "Group", 0, "", 0, "", 0 } } } };
+  common::TeachersResponse teachers{ { { 21, 0, "Teacher", "", "" } } };
+  fake->set_groups_result(
+      client::ApiResult<std::vector<common::FacultyGroupEntry>>::ok(groups));
+  fake->set_teachers_result(client::ApiResult<common::TeachersResponse>::ok(teachers));
+
+  controller.load_catalog();
+
+  ASSERT_TRUE(wait_until([&] {
+    const auto state = controller.get_state();
+    return state.faculties.size() == 1 && state.teachers.size() == 1;
+  }));
+
+  const auto state = controller.get_state();
+  EXPECT_EQ(state.faculties[0].groups[0].name, "Group");
+  EXPECT_EQ(state.teachers[0].full_name, "Teacher");
+}
+
+TEST_F(ClientControllerTest, SelectTargetUpdatesCurrentSchedule) {
+  common::ScheduleResponse schedule;
+  schedule.week.date_start = "2026-12-14";
+  schedule.week.date_end = "2026-12-20";
+  schedule.group = common::TargetRef{ 12, "Group" };
+  fake->set_schedule_result(client::ApiResult<common::ScheduleResponse>::ok(schedule));
+
+  controller.select_target("group", 12, "Group");
+
+  ASSERT_TRUE(
+      wait_until([&] { return controller.get_state().current_schedule.has_value(); }));
+
+  const auto state = controller.get_state();
+  EXPECT_EQ(state.active_target_id, 12);
+  EXPECT_EQ(state.active_target_name, "Group");
+  EXPECT_EQ(state.status_message, "Расписание загружено");
+}
+
+TEST_F(ClientControllerTest, ImportantLessonCanBeToggled) {
+  common::LessonItem lesson;
+  lesson.subject = "Математика";
+
+  EXPECT_FALSE(controller.is_lesson_important(lesson));
+  EXPECT_TRUE(controller.toggle_important_lesson(lesson));
+  EXPECT_TRUE(controller.is_lesson_important(lesson));
+  EXPECT_FALSE(controller.toggle_important_lesson(lesson));
+  EXPECT_FALSE(controller.is_lesson_important(lesson));
+}
