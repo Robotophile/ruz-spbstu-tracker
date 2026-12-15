@@ -1,7 +1,7 @@
 #include <client/app/client_controller.hpp>
 #include <client/storage/file_token_storage.hpp>
 
-#include "fake_server.hpp
+#include "fake_server.hpp"
 #include "fake_token_storage.hpp"
 
 #include <gtest/gtest.h>
@@ -26,8 +26,6 @@ namespace {
     return config;
   }
 
-  // Members are destroyed in reverse order: the controller goes first,
-  // the async client (and its worker thread) is stopped last.
   class ClientControllerTest : public testing::Test {
   protected:
     bool wait_for_status(AuthStatus status) {
@@ -144,7 +142,6 @@ TEST_F(ClientControllerTest, NotifiesAboutEveryStateChange) {
 
   controller.start();
 
-  // CheckingLocal, then TokenLoaded
   EXPECT_EQ(notifications.load(), 2);
 }
 #endif
@@ -200,12 +197,12 @@ TEST_F(ClientControllerTest, SelectTargetUpdatesCurrentSchedule) {
   const auto state = controller.get_state();
   EXPECT_EQ(state.active_target_id, 12);
   EXPECT_EQ(state.active_target_name, "Group");
-  EXPECT_EQ(state.status_message, "Расписание загружено");
+  EXPECT_EQ(state.status_message, "Schedule loaded");
 }
 
 TEST_F(ClientControllerTest, ImportantLessonCanBeToggled) {
   common::LessonItem lesson;
-  lesson.subject = "Математика";
+  lesson.subject = "Mathematics";
 
   EXPECT_FALSE(controller.is_lesson_important(lesson));
   EXPECT_TRUE(controller.toggle_important_lesson(lesson));

@@ -1,6 +1,6 @@
 #include <client/network/async_api_client.hpp>
 
-#include "fake_server.hpp
+#include "fake_server.hpp"
 #include "fake_token_storage.hpp"
 
 #include <gtest/gtest.h>
@@ -20,7 +20,6 @@ using client_test::wait_until;
 
 namespace {
 
-  // Collects the results that arrive from the background thread.
   class Collector {
   public:
     [[nodiscard]] client::AsyncApiClient::TokenCallback callback() {
@@ -41,9 +40,6 @@ namespace {
     mutable std::mutex mutex_;
     std::vector<TokenResult> results_;
   };
-
-  // Members are destroyed in reverse order: the async client (and its worker thread)
-  // is stopped first, so no callback can outlive the collector or the fake.
   class AsyncApiClientTest : public testing::Test {
   protected:
     std::shared_ptr<client_test::FakeApiClient> fake =
@@ -95,7 +91,7 @@ TEST_F(AsyncApiClientTest, DoesNotBlockTheCaller) {
   async.request_token_async("kate", collector.callback());
   const auto elapsed = std::chrono::steady_clock::now() - start;
 
-  EXPECT_LT(elapsed, std::chrono::milliseconds(150)); // the request itself takes 300 ms
+  EXPECT_LT(elapsed, std::chrono::milliseconds(150));
   EXPECT_TRUE(wait_until([&] { return collector.size() == 1; }));
 }
 
@@ -107,7 +103,7 @@ TEST_F(AsyncApiClientTest, AcceptsEmptyCallback) {
 TEST_F(AsyncApiClientTest, DestructorStopsIdleWorker) {
   {
     client::AsyncApiClient another(fake);
-  } // must not hang
+  }
   SUCCEED();
 }
 

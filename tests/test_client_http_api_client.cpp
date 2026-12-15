@@ -16,7 +16,6 @@
 
 namespace {
 
-  // Local HTTP server that imitates the project server: POST /api/v1/auth/token.
   class FakeAuthServer {
   public:
     FakeAuthServer() {
@@ -76,7 +75,6 @@ namespace {
     std::string last_content_type_;
   };
 
-  // A port nobody listens on.
   uint16_t unused_port() {
     httplib::Server server;
     return static_cast<uint16_t>(server.bind_to_any_port("127.0.0.1"));
@@ -99,9 +97,9 @@ namespace {
 
       server_.Get("/api/v1/favorites", handler);
       server_.Post("/api/v1/favorites", handler);
-      server_.Delete(std::regex(R"(/api/v1/favorites/[0-9]+)"), handler);
-      server_.Get(std::regex(R"(/api/v1/groups/[0-9]+/schedule)"), handler);
-      server_.Get(std::regex(R"(/api/v1/teachers/[0-9]+/schedule)"), handler);
+      server_.Delete(R"(/api/v1/favorites/[0-9]+)", handler);
+      server_.Get(R"(/api/v1/groups/[0-9]+/schedule)", handler);
+      server_.Get(R"(/api/v1/teachers/[0-9]+/schedule)", handler);
       server_.Get("/api/v1/groups", handler);
       server_.Get("/api/v1/teachers", handler);
 

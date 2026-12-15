@@ -30,7 +30,7 @@ TEST(AuthDto, SerializesAndDeserializesError) {
 }
 
 TEST(AuthDto, RoundTripKeepsNonAsciiText) {
-  const std::string name = "J\u00fcrgen \u4e2d"; // non-ASCII text, written with escapes
+  const std::string name = "J\u00fcrgen \u4e2d";
   common::AuthRequest request{ name };
   auto restored = json::parse(json(request).dump()).get<common::AuthRequest>();
   EXPECT_EQ(restored.username, name);
