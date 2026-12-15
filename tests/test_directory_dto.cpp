@@ -5,10 +5,11 @@
 
 using nlohmann::json;
 
-TEST(DirectoryDto, SerializesAndDeserializesGroups) {
+TEST(DirectoryDto, RoundTripsGroupItem) {
   common::GroupItem group{ 42, "5140904/40105", 4, "Bachelor", 1, "IVT", 2026 };
 
-  const auto restored = json::parse(json(group).dump()).get<common::GroupItem>();
+  const common::GroupItem restored =
+      json::parse(json(group).dump()).get<common::GroupItem>();
 
   EXPECT_EQ(restored.id, 42);
   EXPECT_EQ(restored.name, "5140904/40105");
@@ -19,8 +20,8 @@ TEST(DirectoryDto, SerializesAndDeserializesGroups) {
   EXPECT_EQ(restored.year, 2026);
 }
 
-TEST(DirectoryDto, UsesDefaultsForOptionalGroupFields) {
-  const auto group =
+TEST(DirectoryDto, GroupItemUsesDefaultsForOptionalFields) {
+  const common::GroupItem group =
       json::parse(R"({"id": 7, "name": "Group"})").get<common::GroupItem>();
 
   EXPECT_EQ(group.id, 7);
@@ -32,27 +33,29 @@ TEST(DirectoryDto, UsesDefaultsForOptionalGroupFields) {
   EXPECT_EQ(group.year, 0);
 }
 
-TEST(DirectoryDto, SerializesAndDeserializesFacultyWithGroups) {
-  const json source = json::parse(R"({
-    "faculty": {"id": 3, "name": "Institute", "abbr": "I"},
-    "groups": [{"id": 12, "name": "Group", "level": 2}]
-  })");
+TEST(DirectoryDto, RoundTripsFacultyWithGroups) {
+  common::FacultyGroupEntry entry;
+  entry.faculty = common::FacultyInfo{ 3, "Institute", "I" };
+  entry.groups = { common::GroupItem{ 12, "Group", 2, "", 0, "", 0 } };
 
-  const auto entry = source.get<common::FacultyGroupEntry>();
+  const common::FacultyGroupEntry restored =
+      json::parse(json(entry).dump()).get<common::FacultyGroupEntry>();
 
-  EXPECT_EQ(entry.faculty.id, 3);
-  EXPECT_EQ(entry.faculty.name, "Institute");
-  ASSERT_EQ(entry.groups.size(), 1u);
-  EXPECT_EQ(entry.groups[0].id, 12);
-  EXPECT_EQ(entry.groups[0].name, "Group");
+  EXPECT_EQ(restored.faculty.id, 3);
+  EXPECT_EQ(restored.faculty.name, "Institute");
+  ASSERT_EQ(restored.groups.size(), 1u);
+  EXPECT_EQ(restored.groups[0].id, 12);
+  EXPECT_EQ(restored.groups[0].name, "Group");
+  EXPECT_EQ(restored.groups[0].level, 2);
 }
 
-TEST(DirectoryDto, SerializesAndDeserializesTeachers) {
-  common::TeachersResponse response{
-    { common::TeacherItem{ 10, 20, "Ivanov Ivan", "Department", "Associate Professor" } }
+TEST(DirectoryDto, RoundTripsTeachers) {
+  common::TeachersResponse response;
+  response.teachers = {
+    common::TeacherItem{ 10, 20, "Ivanov Ivan", "Department", "Associate Professor" }
   };
 
-  const auto restored =
+  const common::TeachersResponse restored =
       json::parse(json(response).dump()).get<common::TeachersResponse>();
 
   ASSERT_EQ(restored.teachers.size(), 1u);
@@ -63,12 +66,13 @@ TEST(DirectoryDto, SerializesAndDeserializesTeachers) {
   EXPECT_EQ(restored.teachers[0].grade, "Associate Professor");
 }
 
-TEST(DirectoryDto, UsesDefaultsForOptionalTeacherFields) {
-  const auto teacher =
+TEST(DirectoryDto, TeacherItemUsesDefaultsForOptionalFields) {
+  const common::TeacherItem teacher =
       json::parse(R"({"id": 10, "full_name": "Ivanov"})").get<common::TeacherItem>();
 
   EXPECT_EQ(teacher.id, 10);
   EXPECT_EQ(teacher.oid, 0);
+  EXPECT_EQ(teacher.full_name, "Ivanov");
   EXPECT_TRUE(teacher.chair.empty());
   EXPECT_TRUE(teacher.grade.empty());
 }

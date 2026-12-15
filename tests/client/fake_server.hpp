@@ -199,18 +199,15 @@ namespace client_test {
     std::string last_schedule_type_;
     int64_t last_schedule_id_ = 0;
     std::string last_schedule_date_;
-    TokenResult result_ = token_ok("fake-token");
-    client::ApiResult<common::FavoritesResponse> favorites_result_ =
+    auto result_ = token_ok("fake-token");
+    auto favorites_result_ =
         client::ApiResult<common::FavoritesResponse>::ok({});
-    client::ApiResult<common::FavoriteItem> favorite_result_ =
-        client::ApiResult<common::FavoriteItem>::ok({});
-    client::ApiResult<bool> delete_favorite_result_ = client::ApiResult<bool>::ok(true);
-    client::ApiResult<common::ScheduleResponse> schedule_result_ =
-        client::ApiResult<common::ScheduleResponse>::ok({});
-    client::ApiResult<std::vector<common::FacultyGroupEntry>> groups_result_ =
+    auto favorite_result_ = client::ApiResult<common::FavoriteItem>::ok({});
+    auto delete_favorite_result_ = client::ApiResult<bool>::ok(true);
+    auto schedule_result_ = client::ApiResult<common::ScheduleResponse>::ok({});
+    auto groups_result_ =
         client::ApiResult<std::vector<common::FacultyGroupEntry>>::ok({});
-    client::ApiResult<common::TeachersResponse> teachers_result_ =
-        client::ApiResult<common::TeachersResponse>::ok({});
+    auto teachers_result_ = client::ApiResult<common::TeachersResponse>::ok({});
     std::chrono::milliseconds delay_{ 0 };
     std::vector<std::string> usernames_;
   };

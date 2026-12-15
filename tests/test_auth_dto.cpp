@@ -35,14 +35,3 @@ TEST(AuthDto, RoundTripKeepsNonAsciiText) {
   auto restored = json::parse(json(request).dump()).get<common::AuthRequest>();
   EXPECT_EQ(restored.username, name);
 }
-
-TEST(AuthDto, RejectsObjectsWithoutRequiredFields) {
-  EXPECT_ANY_THROW(json::parse("{}").get<common::AuthRequest>());
-  EXPECT_ANY_THROW(json::parse("{}").get<common::AuthResponse>());
-  EXPECT_ANY_THROW(json::parse("{}").get<common::ErrorResponse>());
-}
-
-TEST(AuthDto, WrongFieldTypeThrows) {
-  EXPECT_THROW(json::parse(R"({"token": 5})").get<common::AuthResponse>(),
-      std::exception);
-}

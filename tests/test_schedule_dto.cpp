@@ -5,16 +5,19 @@
 
 using nlohmann::json;
 
-TEST(ScheduleDto, SerializesAndDeserializesCompleteSchedule) {
-  common::ScheduleResponse schedule{ { "2026-12-14", "2026-12-20", true },
-    { { 1, "2026-12-14",
-        { { "Mathematics", "Math.", 1, common::LessonTypeObj{ 2, "Lecture", "Lec" },
-            "Room 101", "09:00", "10:30", 1, { { 7, "Group" } },
-            { { 8, "Ivanov" } },
-            { { 9, "101", common::BuildingInfo{ 10, "Main Building" } } } } } } },
-    common::TargetRef{ 7, "Group" }, std::nullopt };
+TEST(ScheduleDto, RoundTripsCompleteSchedule) {
+  common::ScheduleResponse schedule;
+  schedule.week = common::WeekInfo{ "2026-12-14", "2026-12-20", true };
+  schedule.days = { common::DaySchedule{ 1, "2026-12-14",
+      { common::LessonItem{ "Mathematics", "Math.", 1,
+          common::LessonTypeObj{ 2, "Lecture", "Lec" }, "Room 101",
+          "09:00", "10:30", 1, { common::LessonGroup{ 7, "Group" } },
+          { common::LessonTeacher{ 8, "Ivanov" } },
+          { common::AuditoryInfo{ 9, "101",
+              common::BuildingInfo{ 10, "Main Building" } } } } } } };
+  schedule.group = common::TargetRef{ 7, "Group" };
 
-  const auto restored =
+  const common::ScheduleResponse restored =
       json::parse(json(schedule).dump()).get<common::ScheduleResponse>();
 
   EXPECT_EQ(restored.week.date_start, "2026-12-14");
@@ -38,13 +41,13 @@ TEST(ScheduleDto, SerializesAndDeserializesCompleteSchedule) {
   EXPECT_FALSE(restored.teacher.has_value());
 }
 
-TEST(ScheduleDto, AcceptsMissingOptionalLessonFields) {
-  const auto lesson = json::parse(R"({
+TEST(ScheduleDto, LessonItemUsesDefaultsForOptionalFields) {
+  const common::LessonItem lesson = json::parse(R"({
     "subject": "Physics",
     "time_start": "10:00",
     "time_end": "11:30"
   })")
-                          .get<common::LessonItem>();
+                                       .get<common::LessonItem>();
 
   EXPECT_EQ(lesson.subject, "Physics");
   EXPECT_TRUE(lesson.subject_short.empty());
@@ -56,18 +59,27 @@ TEST(ScheduleDto, AcceptsMissingOptionalLessonFields) {
   EXPECT_TRUE(lesson.auditories.empty());
 }
 
-TEST(ScheduleDto, SupportsNullOptionalBuilding) {
-  const auto auditory = json::parse(R"({"id": 1, "name": "101", "building": null})")
-                            .get<common::AuditoryInfo>();
+TEST(ScheduleDto, AcceptsNullOptionalBuilding) {
+  const common::AuditoryInfo auditory =
+      json::parse(R"({"id": 1, "name": "101", "building": null})")
+          .get<common::AuditoryInfo>();
 
   EXPECT_EQ(auditory.id, 1);
   EXPECT_FALSE(auditory.building.has_value());
 }
 
-TEST(ScheduleDto, ReadsTargetNameFromFullNameWhenNeeded) {
-  const auto target =
+TEST(ScheduleDto, ReadsTargetNameFromFullNameWhenNameMissing) {
+  const common::TargetRef target =
       json::parse(R"({"id": 5, "full_name": "Ivanov Ivan"})").get<common::TargetRef>();
 
   EXPECT_EQ(target.id, 5);
   EXPECT_EQ(target.name, "Ivanov Ivan");
+}
+
+TEST(ScheduleDto, ReadsTargetNameFromNameField) {
+  const common::TargetRef target =
+      json::parse(R"({"id": 5, "name": "Group A"})").get<common::TargetRef>();
+
+  EXPECT_EQ(target.id, 5);
+  EXPECT_EQ(target.name, "Group A");
 }

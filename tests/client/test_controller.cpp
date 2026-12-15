@@ -32,12 +32,9 @@ namespace {
       return wait_until([&] { return controller.get_state().status == status; });
     }
 
-    std::shared_ptr<client_test::FakeApiClient> fake =
-        std::make_shared<client_test::FakeApiClient>();
-    std::shared_ptr<client_test::MemoryTokenStorage> storage =
-        std::make_shared<client_test::MemoryTokenStorage>();
-    std::shared_ptr<client::AsyncApiClient> async =
-        std::make_shared<client::AsyncApiClient>(fake);
+    auto fake = std::make_shared<client_test::FakeApiClient>();
+    auto storage = std::make_shared<client_test::MemoryTokenStorage>();
+    auto async = std::make_shared<client::AsyncApiClient>(fake);
     client::ClientController controller{ make_config(), storage, async };
   };
 
