@@ -43,7 +43,11 @@ namespace {
 
 }
 
-TEST_F(ClientControllerTest, InitialStateDescribesConfig) {
+TEST(ClientControllerInitialState, InitialStateDescribesConfig) {
+  auto fake = std::make_shared<client_test::FakeApiClient>();
+  auto storage = std::make_shared<client_test::MemoryTokenStorage>();
+  client::ClientController controller{ make_config(), storage, nullptr };
+
   const auto state = controller.get_state();
 
   EXPECT_EQ(state.status, AuthStatus::CheckingLocal);
