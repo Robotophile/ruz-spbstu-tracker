@@ -41,8 +41,17 @@ namespace client_test {
       if (port_ < 0)
         throw std::runtime_error("failed to bind a port for the test server");
       thread_ = std::thread([this] { server_.listen_after_bind(); });
-      while (!server_.is_running())
+
+      // Never wait for the server forever: a test must fail, not hang.
+      const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(3);
+      while (!server_.is_running()) {
+        if (std::chrono::steady_clock::now() > deadline) {
+          server_.stop();
+          thread_.join();
+          throw std::runtime_error("the test server did not start in time");
+        }
         std::this_thread::sleep_for(std::chrono::milliseconds(1));
+      }
     }
 
     FakeHttpServer(const FakeHttpServer&) = delete;
