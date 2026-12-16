@@ -47,6 +47,12 @@ TEST(ClientConfig, KeepsDefaultsForOptionsThatAreNotGiven) {
   EXPECT_EQ(config.username, "student");
 }
 
+TEST(ClientConfig, LastValueOfRepeatedOptionWins) {
+  auto config = parse({ "--port", "1000", "--port", "2000", "-u", "first", "-u", "second" });
+  EXPECT_EQ(config.port, 2000);
+  EXPECT_EQ(config.username, "second");
+}
+
 TEST(ClientConfig, HelpFlagSetsShowHelp) {
   EXPECT_TRUE(parse({ "--help" }).show_help);
 }

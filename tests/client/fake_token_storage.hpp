@@ -10,9 +10,10 @@
 
 namespace client_test {
 
-  class MemoryTokenStorage : public client::ITokenStorage {
+  // Token storage kept in memory. set_fail_save() simulates a disk write error.
+  class FakeTokenStorage : public client::ITokenStorage {
   public:
-    std::optional<std::string> load_token() override {
+    [[nodiscard]] std::optional<std::string> load_token() override {
       std::lock_guard<std::mutex> lock(mutex_);
       return token_;
     }
@@ -27,13 +28,12 @@ namespace client_test {
 
     bool clear_token() override {
       std::lock_guard<std::mutex> lock(mutex_);
-      ++clear_calls_;
       const bool had_token = token_.has_value();
       token_.reset();
       return had_token;
     }
 
-    bool has_token() const override {
+    [[nodiscard]] bool has_token() const override {
       std::lock_guard<std::mutex> lock(mutex_);
       return token_.has_value();
     }
@@ -48,16 +48,10 @@ namespace client_test {
       fail_save_ = fail;
     }
 
-    int clear_calls() const {
-      std::lock_guard<std::mutex> lock(mutex_);
-      return clear_calls_;
-    }
-
   private:
     mutable std::mutex mutex_;
     std::optional<std::string> token_;
     bool fail_save_ = false;
-    int clear_calls_ = 0;
   };
 
 }
