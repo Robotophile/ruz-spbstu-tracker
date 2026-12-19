@@ -11,8 +11,6 @@
 #include <string>
 #include <utility>
 
-// These tests need PostgreSQL: set RUZ_TEST_DATABASE_URL, otherwise they are skipped.
-
 using server_test::random_token;
 using server_test::unique_name;
 
@@ -20,7 +18,7 @@ namespace {
 
   class DatabaseTest : public server_test::DatabaseFixture {
   protected:
-    // Registers a user with a fresh name and token and returns the user id.
+
     [[nodiscard]] std::int64_t add_user(const std::string& token) const {
       EXPECT_TRUE(database->register_user(unique_name("user"), token));
       return database->find_user(token).value();
@@ -36,8 +34,6 @@ namespace {
   };
 
 }
-
-// --- users ---
 
 TEST_F(DatabaseTest, RegisteredUserIsFoundByToken) {
   const auto token = random_token();
@@ -71,13 +67,10 @@ TEST_F(DatabaseTest, DataSurvivesOpeningTheDatabaseAgain) {
   const auto token = random_token();
   ASSERT_TRUE(database->register_user(unique_name("user"), token));
 
-  // The constructor creates the tables again; it must keep what is already there.
   const server::Database reopened(*server_test::database_url());
 
   EXPECT_TRUE(reopened.find_user(token).has_value());
 }
-
-// --- favorites ---
 
 TEST_F(DatabaseTest, AddedFavoriteIsReturnedWithItsStoredFields) {
   const auto user = add_user(random_token());

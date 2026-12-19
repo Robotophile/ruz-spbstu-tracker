@@ -10,7 +10,6 @@
 
 namespace {
 
-  // Parses the arguments as if the program was started as `server <args...>`.
   server::Config parse(std::initializer_list<const char*> args) {
     std::vector<std::string> storage{ "server" };
     for (const char* arg : args)
@@ -84,7 +83,7 @@ TEST(ServerConfig, RejectsEmptyValue) {
 }
 
 TEST(ServerConfig, RejectsOptionFollowedByAnotherOption) {
-  // The next word is taken for an option, not for the value of --host.
+
   EXPECT_THROW(parse({ "--host", "--port", "80" }), std::invalid_argument);
 }
 

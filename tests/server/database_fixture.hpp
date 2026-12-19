@@ -14,10 +14,6 @@
 
 namespace server_test {
 
-  // Address of a PostgreSQL database that the tests may use, for example
-  // postgresql://postgres:secret@localhost:5432/mydb. Without it, tests that need a
-  // database are skipped. The tables are created by server::Database itself and test data
-  // is never removed, so use a database that is not important.
   [[nodiscard]] inline std::optional<std::string> database_url() {
     const char* url = std::getenv("RUZ_TEST_DATABASE_URL");
     if (url == nullptr || *url == '\0')
@@ -25,7 +21,6 @@ namespace server_test {
     return std::string(url);
   }
 
-  // 64 random lowercase hex characters: the same shape as a token issued by the server.
   [[nodiscard]] inline std::string random_token() {
     std::random_device device;
     std::mt19937_64 generator(device());
@@ -36,7 +31,6 @@ namespace server_test {
     return token.str();
   }
 
-  // A name that has not been used before, even by earlier runs against the same database.
   [[nodiscard]] inline std::string unique_name(const std::string& prefix) {
     return prefix + "-" + random_token().substr(0, 16);
   }

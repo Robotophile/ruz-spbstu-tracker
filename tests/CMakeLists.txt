@@ -9,7 +9,7 @@ function(add_gtest TARGET SRC)
         $<$<BOOL:${RUZ_TRACKER_BUILD_CLIENT}>:client_lib>
         GTest::gtest_main
     )
-    # A hanging test must fail after a minute instead of blocking ctest for 25 minutes.
+
     gtest_discover_tests(${TARGET} PROPERTIES TIMEOUT 60)
 endfunction()
 
@@ -28,8 +28,7 @@ if(RUZ_TRACKER_BUILD_CLIENT)
 endif()
 
 if(RUZ_TRACKER_BUILD_SERVER)
-    # test_database.cpp and test_routes_with_database.cpp need PostgreSQL: they are skipped
-    # unless the environment variable RUZ_TEST_DATABASE_URL is set.
+
     set(SERVER_TEST_SOURCES
         ${CMAKE_CURRENT_SOURCE_DIR}/server/test_config.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/server/test_dates.cpp
@@ -50,6 +49,6 @@ foreach(TEST_FILE ${COMMON_TEST_SOURCES} ${CLIENT_TEST_SOURCES} ${SERVER_TEST_SO
     get_filename_component(TEST_NAME ${TEST_FILE} NAME_WE)
     get_filename_component(TEST_DIR ${TEST_FILE} DIRECTORY)
     get_filename_component(TEST_GROUP ${TEST_DIR} NAME)
-    # client/test_config.cpp -> target "client_test_config": tests/server may reuse file names
+
     add_gtest(${TEST_GROUP}_${TEST_NAME} ${TEST_FILE})
 endforeach()

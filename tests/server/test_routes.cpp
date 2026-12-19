@@ -5,10 +5,6 @@
 
 #include <string>
 
-// Routes of the real server without a database. Everything that is checked here happens
-// before the server needs PostgreSQL or RUZ, except the 502 tests: they rely on RUZ being
-// unreachable, which the test server guarantees by pointing it at 127.0.0.1.
-
 using nlohmann::json;
 using server_test::TestServer;
 
@@ -24,8 +20,6 @@ namespace {
   };
 
 }
-
-// --- POST /api/v1/auth/token ---
 
 TEST_F(RoutesTest, TokenRequestNeedsDatabase) {
   const auto reply = server.post("/api/v1/auth/token", username_body("kate"));
@@ -51,7 +45,7 @@ TEST_F(RoutesTest, TokenRequestRejectsNulCharacterInUsername) {
 }
 
 TEST_F(RoutesTest, TokenRequestAcceptsUsernameOf200BytesButNotMore) {
-  // 200 bytes pass validation and reach the missing database; 201 bytes do not.
+
   EXPECT_EQ(server.post("/api/v1/auth/token", username_body(std::string(200, 'a'))).status, 503);
   EXPECT_EQ(server.post("/api/v1/auth/token", username_body(std::string(201, 'a'))).status, 400);
 }
@@ -72,8 +66,6 @@ TEST_F(RoutesTest, ErrorsAreJsonThatMustNotBeCached) {
   EXPECT_EQ(reply.header("Content-Type"), "application/json");
   EXPECT_EQ(reply.header("Cache-Control"), "no-store");
 }
-
-// --- other routes ---
 
 TEST_F(RoutesTest, UnknownRouteGetsJsonNotFound) {
   const auto reply = server.get("/api/v1/no-such-route");
@@ -104,8 +96,6 @@ TEST_F(RoutesTest, FavoritesNeedDatabase) {
     EXPECT_EQ(reply->error(), "Database is not configured");
   }
 }
-
-// --- schedule parameters ---
 
 TEST_F(RoutesTest, ScheduleRejectsIdThatIsNotAPositiveInteger) {
   for (const char* id : { "abc", "0", "-5", "1.5", "12x", "99999999999999999999" }) {
@@ -146,8 +136,6 @@ TEST_F(RoutesTest, ScheduleRejectsRepeatedDateParameter) {
   EXPECT_EQ(reply.status, 400);
   EXPECT_EQ(reply.error(), "Provide the date parameter only once");
 }
-
-// --- RUZ is unreachable ---
 
 TEST_F(RoutesTest, DirectoriesReportBadGatewayWhenRuzIsUnavailable) {
   for (const char* path : { "/api/v1/groups", "/api/v1/teachers" }) {

@@ -15,7 +15,6 @@
 
 namespace server_test {
 
-  // Answer of the server under test.
   struct Reply {
     int status = 0;
     std::string body;
@@ -23,7 +22,6 @@ namespace server_test {
 
     [[nodiscard]] nlohmann::json json() const { return nlohmann::json::parse(body); }
 
-    // Value of the "error" field, or an empty string if the body has none.
     [[nodiscard]] std::string error() const {
       const auto parsed = nlohmann::json::parse(body, nullptr, false);
       if (!parsed.is_object() || !parsed.contains("error") || !parsed["error"].is_string())
@@ -37,14 +35,11 @@ namespace server_test {
     }
   };
 
-  // The real routes of the project server running on a random local port.
-  // RUZ is replaced by an address where nobody listens, so every request that needs
-  // RUZ ends with 502; requests that fail validation never reach RUZ at all.
   class TestServer {
   public:
-    // `database` may be null: the server then answers 503 to everything that needs it.
+
     explicit TestServer(const server::Database* database = nullptr) : ruz_("127.0.0.1") {
-      http_.set_payload_max_length(16 * 1024); // the same limit as in server::run()
+      http_.set_payload_max_length(16 * 1024);
       server::register_all_routes(http_, ruz_, database);
 
       port_ = http_.bind_to_any_port("127.0.0.1");
@@ -52,7 +47,6 @@ namespace server_test {
         throw std::runtime_error("failed to bind a port for the test server");
       thread_ = std::thread([this] { http_.listen_after_bind(); });
 
-      // Never wait for the server forever: a test must fail, not hang.
       const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(3);
       while (!http_.is_running()) {
         if (std::chrono::steady_clock::now() > deadline) {
@@ -106,7 +100,6 @@ namespace server_test {
       return Reply{ result->status, result->body, result->headers };
     }
 
-    // Declared in this order on purpose: the routes use ruz_, so http_ must be destroyed first.
     server::RuzClient ruz_;
     httplib::Server http_;
     std::thread thread_;

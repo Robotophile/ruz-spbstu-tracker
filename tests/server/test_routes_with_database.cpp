@@ -11,10 +11,6 @@
 #include <string>
 #include <vector>
 
-// Routes of the real server together with PostgreSQL: registration, authorization and
-// favorites. Set RUZ_TEST_DATABASE_URL to run them, otherwise they are skipped.
-// RUZ is unreachable (see TestServer), so adding a favorite ends with 502 here.
-
 using nlohmann::json;
 using server_test::random_token;
 using server_test::unique_name;
@@ -34,7 +30,6 @@ namespace {
         server.emplace(&*database);
     }
 
-    // Registers a new user through the real route.
     [[nodiscard]] User register_user() const {
       User user;
       user.name = unique_name("kate");
@@ -49,7 +44,6 @@ namespace {
       return { { "Authorization", "Bearer " + token } };
     }
 
-    // Stores a favorite directly in the database (adding through the route needs RUZ).
     std::int64_t add_favorite(const User& user, const char* type, std::int64_t id,
         const std::string& name) const {
       const auto user_id = database->find_user(user.token).value();
@@ -62,13 +56,10 @@ namespace {
           .get<std::int64_t>();
     }
 
-    // Members are destroyed in reverse order: the server must go before the database.
     std::optional<server_test::TestServer> server;
   };
 
 }
-
-// --- POST /api/v1/auth/token ---
 
 TEST_F(RoutesWithDatabaseTest, TokenRouteIssuesA64CharacterLowercaseHexToken) {
   const auto user = register_user();
@@ -99,8 +90,6 @@ TEST_F(RoutesWithDatabaseTest, DifferentUsersGetDifferentTokens) {
   EXPECT_NE(register_user().token, register_user().token);
 }
 
-// --- authorization ---
-
 TEST_F(RoutesWithDatabaseTest, RequestWithoutAuthorizationIsRejected) {
   const auto reply = server->get("/api/v1/favorites");
 
@@ -129,7 +118,7 @@ TEST_F(RoutesWithDatabaseTest, UppercaseHexTokenIsRejectedEvenIfItMatchesAUser) 
   std::string upper = user.token;
   for (auto& ch : upper)
     ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
-  ASSERT_NE(upper, user.token); // a hex token almost always contains letters
+  ASSERT_NE(upper, user.token);
 
   EXPECT_EQ(server->get("/api/v1/favorites", bearer(upper)).status, 401);
 }
@@ -162,8 +151,6 @@ TEST_F(RoutesWithDatabaseTest, EveryFavoritesRouteRequiresAToken) {
   EXPECT_EQ(server->del("/api/v1/favorites/1").status, 401);
 }
 
-// --- GET /api/v1/favorites ---
-
 TEST_F(RoutesWithDatabaseTest, FavoritesShowStoredObjects) {
   const auto user = register_user();
   const auto group_id = add_favorite(user, "group", 33, "5130904/40105");
@@ -190,8 +177,6 @@ TEST_F(RoutesWithDatabaseTest, FavoritesOfOtherUsersAreInvisible) {
 
   EXPECT_EQ(reply.json(), json::parse(R"({"favorites": []})"));
 }
-
-// --- POST /api/v1/favorites ---
 
 TEST_F(RoutesWithDatabaseTest, AddFavoriteRejectsInvalidRequests) {
   struct Case {
@@ -232,8 +217,6 @@ TEST_F(RoutesWithDatabaseTest, AddFavoriteReportsBadGatewayWhenRuzIsUnavailable)
   EXPECT_EQ(server->get("/api/v1/favorites", bearer(user.token)).json(),
       json::parse(R"({"favorites": []})"));
 }
-
-// --- DELETE /api/v1/favorites/{id} ---
 
 TEST_F(RoutesWithDatabaseTest, OwnFavoriteIsDeletedOnce) {
   const auto user = register_user();

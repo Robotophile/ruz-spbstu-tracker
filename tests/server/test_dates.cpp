@@ -49,8 +49,7 @@ TEST(ServerDates, RejectsSignsInsideNumbers) {
 }
 
 TEST(ServerDates, CurrentRuzDateIsTodayInMoscow) {
-  // RUZ works in Moscow time (UTC+3). The clock is read before and after the call, so the
-  // test cannot fail when midnight passes in between.
+
   const auto moscow_day = [] {
     return std::chrono::floor<std::chrono::days>(
         std::chrono::system_clock::now() + std::chrono::hours(3));

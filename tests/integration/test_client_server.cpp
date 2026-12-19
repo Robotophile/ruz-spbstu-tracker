@@ -16,11 +16,6 @@
 #include <optional>
 #include <string>
 
-// The real client (HttpApiClient, AsyncApiClient, ClientController) talks to the real server
-// routes over HTTP on the local machine. RUZ is unreachable (see TestServer), so everything
-// that needs RUZ ends with 502. Tests that need PostgreSQL are skipped without
-// RUZ_TEST_DATABASE_URL.
-
 using client::AuthStatus;
 using client_test::wait_until;
 using server_test::random_token;
@@ -28,7 +23,6 @@ using server_test::unique_name;
 
 namespace {
 
-  // The whole client side connected to a server on `port`.
   class ClientSide {
   public:
     ClientSide(std::uint16_t port, const std::string& username)
@@ -42,8 +36,7 @@ namespace {
     ClientSide& operator=(const ClientSide&) = delete;
 
     ~ClientSide() {
-      // The worker runs tasks one by one: once this marker task is done, every earlier
-      // callback has returned and the controller can be destroyed safely.
+
       std::promise<void> done;
       async_->get_teachers_async([&done](const auto&) { done.set_value(); });
       (void)done.get_future().wait_for(std::chrono::seconds(10));
@@ -78,14 +71,10 @@ namespace {
     return client::HttpApiClient("127.0.0.1", server.port(), std::chrono::seconds(5));
   }
 
-  // --- without a database ---
-
   class ClientAgainstServerTest : public testing::Test {
   protected:
     server_test::TestServer server;
   };
-
-  // --- with PostgreSQL ---
 
   class ClientAgainstServerWithDatabaseTest : public server_test::DatabaseFixture {
   protected:
@@ -95,8 +84,6 @@ namespace {
         server.emplace(&*database);
     }
 
-    // Stores a group favorite for the owner of `token` directly in the database
-    // (adding it through the server would need RUZ).
     std::int64_t add_group_favorite(
         const std::string& token, std::int64_t id, const std::string& name) const {
       const auto user = database->find_user(token).value();
@@ -107,13 +94,10 @@ namespace {
           .get<std::int64_t>();
     }
 
-    // Members are destroyed in reverse order: the server must go before the database.
     std::optional<server_test::TestServer> server;
   };
 
 }
-
-// --- the client talks to a server that has no database ---
 
 TEST_F(ClientAgainstServerTest, TokenCannotBeIssuedWithoutDatabase) {
   auto client = make_client(server);
@@ -169,8 +153,6 @@ TEST_F(ClientAgainstServerTest, ControllerShowsTheErrorWhenNoTokenCanBeIssued) {
       std::string::npos);
   EXPECT_FALSE(side.storage().has_token());
 }
-
-// --- the client talks to a server with PostgreSQL ---
 
 TEST_F(ClientAgainstServerWithDatabaseTest, IssuedTokenOpensTheFavoritesList) {
   auto client = make_client(*server);
@@ -259,8 +241,6 @@ TEST_F(ClientAgainstServerWithDatabaseTest, ControllerGetsATokenAndLoadsFavorite
   add_group_favorite(token, 33, "5130904/40105");
   side.controller().load_favorites();
 
-  // The first favorite is opened automatically; its schedule needs RUZ, which is down,
-  // so the controller ends up showing that error.
   ASSERT_TRUE(wait_until(
       [&] {
         return side.controller().get_state().status_message.find(
@@ -276,12 +256,12 @@ TEST_F(ClientAgainstServerWithDatabaseTest, ControllerGetsATokenAndLoadsFavorite
 
 TEST_F(ClientAgainstServerWithDatabaseTest, ControllerGetsANewTokenWhenTheStoredOneIsRejected) {
   ClientSide side(server->port(), unique_name("kate"));
-  const auto stale_token = random_token(); // well formed, but the server never issued it
+  const auto stale_token = random_token();
   side.storage().set_token(stale_token);
   side.controller().start();
   ASSERT_EQ(side.controller().get_state().status, AuthStatus::TokenLoaded);
 
-  side.controller().load_favorites(); // the server answers 401
+  side.controller().load_favorites();
 
   ASSERT_TRUE(side.wait_for_status(AuthStatus::TokenObtained));
   const auto token = side.controller().get_state().token;
